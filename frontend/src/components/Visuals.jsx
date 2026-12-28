@@ -72,3 +72,64 @@ export function LoadingSkeleton() {
     </div>
   );
 }
+
+export function AuditImpactChart({ scan }) {
+  const estimate = scan.estimatedOptimization || {};
+  const currentScores = estimate.currentScores || scan.scores || {};
+  const estimatedScores = estimate.estimatedScores || {
+    performance: Math.min(96, Number(currentScores.performance || 0) + 12),
+    accessibility: Math.min(98, Number(currentScores.accessibility || 0) + 3),
+    bestPractices: Math.min(98, Number(currentScores.bestPractices || 0) + 2),
+    seo: Math.min(98, Number(currentScores.seo || 0) + 4),
+  };
+  const scoreRows = [
+    ['Performance', currentScores.performance, estimatedScores.performance],
+    ['Accessibility', currentScores.accessibility, estimatedScores.accessibility],
+    ['Best Practices', currentScores.bestPractices, estimatedScores.bestPractices],
+    ['SEO', currentScores.seo, estimatedScores.seo],
+  ];
+  const metricRows = Object.entries(estimate.metrics || {}).map(([metricName, metricData]) => ({
+    metricName: metricName === 'speedIndex' ? 'Speed Index' : metricName.toUpperCase(),
+    ...metricData,
+  }));
+  const benefits = estimate.benefits || [
+    'Performance and loading speed may improve after the recommended fixes.',
+    'Rescan after optimization to measure the real improvement.',
+  ];
+  return (
+    <motion.article className="panel impact-panel" initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}>
+      <div className="panel-heading">
+        <h3>{scan.isWordPress ? 'Estimated benefit after optimization' : 'Potential benefit after fixing these issues'}</h3>
+        <span>Graph estimate</span>
+      </div>
+      <div className="chart-legend"><span><i className="legend-current" />Current audit</span><span><i className="legend-estimated" />Estimated after fixes</span></div>
+      <div className="impact-chart" role="img" aria-label="Current and estimated audit scores chart">
+        {scoreRows.map(([scoreName, currentScore, estimatedScore]) => (
+          <div className="impact-row" key={scoreName}>
+            <div className="impact-row-heading"><strong>{scoreName}</strong><span>{currentScore} → {estimatedScore} <b>+{Math.max(0, estimatedScore - currentScore)}</b></span></div>
+            <div className="impact-bars">
+              <div className="impact-track"><motion.span className="impact-current" initial={{ width: 0 }} whileInView={{ width: `${currentScore}%` }} viewport={{ once: true }} transition={{ duration: 0.8 }} /></div>
+              <div className="impact-track"><motion.span className="impact-estimated" initial={{ width: 0 }} whileInView={{ width: `${estimatedScore}%` }} viewport={{ once: true }} transition={{ duration: 0.8, delay: 0.12 }} /></div>
+            </div>
+          </div>
+        ))}
+      </div>
+      {metricRows.length > 0 && (
+        <div className="benefit-metrics">
+          {metricRows.map((metricRow) => (
+            <div key={metricRow.metricName}>
+              <span>{metricRow.metricName}</span>
+              <strong>{metricRow.current} → {metricRow.estimated}</strong>
+              <small>{metricRow.improvementPercent}% faster/better estimated</small>
+            </div>
+          ))}
+        </div>
+      )}
+      <div className="benefit-list">
+        <strong>{scan.isWordPress ? 'If you optimize this WordPress website:' : 'If these issues are fixed:'}</strong>
+        <ul>{benefits.map((benefitText) => <li key={benefitText}>{benefitText}</li>)}</ul>
+        <small>{estimate.disclaimer || 'This is an estimate from the audit, not a guarantee. Rescan after fixes to measure the real result.'}</small>
+      </div>
+    </motion.article>
+  );
+}

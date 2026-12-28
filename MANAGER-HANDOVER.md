@@ -75,3 +75,5 @@ Demo@12345
 - Free hosting can sleep when idle, so a company server or paid instance is recommended for customer production use.
 
 Detailed setup, security, Agile sprint and deployment documents are included in the `docs` folder.
+
+Audit results include a current-vs-estimated graph for Performance, Accessibility, Best Practices and SEO, estimated Core Web Vitals improvement, and plain-language benefits. Estimates are based on the audit and are not guarantees; rescan after optimization for measured results.

@@ -98,3 +98,5 @@ Full instructions are in `docs/DEPLOYMENT.md`.
 ## Important honesty note
 
 “Instantly optimize” means a guided one-click workflow. A full PageSpeed scan and safe fixes can take minutes. DF Optimize does not claim to fix slow hosting, and it does not pretend a website was changed when the WordPress plugin is not connected; in that case it creates a reviewed optimization plan. Audit and SEO recommendations work for any public website, but optimization is blocked with a clear message when the website is not built with WordPress.
+
+Audit results include a current-vs-estimated graph for Performance, Accessibility, Best Practices and SEO, estimated Core Web Vitals improvement, and plain-language benefits. Estimates are based on the audit and are not guarantees; rescan after optimization for measured results.

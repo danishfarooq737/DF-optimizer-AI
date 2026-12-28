@@ -220,6 +220,77 @@ async function buildAiRecommendations(scan) {
   }
 }
 
+function parseMetricNumber(metricValue) {
+  const numericValue = Number.parseFloat(String(metricValue || '').replace(/[^0-9.]/g, ''));
+  return Number.isFinite(numericValue) ? numericValue : null;
+}
+
+function estimateOptimizationImpact(scan) {
+  const opportunities = scan.opportunities || [];
+  const highImpactCount = opportunities.filter((opportunity) => opportunity.impact === 'High').length;
+  const mediumImpactCount = opportunities.filter((opportunity) => opportunity.impact === 'Medium').length;
+  const currentPerformance = Number(scan.scores?.performance || 0);
+  const performanceGain = Math.min(
+    Math.max(0, 96 - currentPerformance),
+    Math.max(4, highImpactCount * 7 + mediumImpactCount * 4),
+  );
+  const estimatedPerformance = Math.min(96, currentPerformance + performanceGain);
+  const seoGain = Math.min(
+    Math.max(0, 98 - Number(scan.scores?.seo || 0)),
+    (scan.seo?.metaDescriptionPresent ? 0 : 4)
+      + (scan.seo?.titlePresent ? 0 : 4)
+      + Math.min(5, Number(scan.seo?.imagesMissingAlt || 0)),
+  );
+  const accessibilityGain = Math.min(
+    Math.max(0, 98 - Number(scan.scores?.accessibility || 0)),
+    Math.min(6, Number(scan.seo?.imagesMissingAlt || 0)),
+  );
+  const improvementPercent = Math.min(45, Math.max(10, performanceGain * 1.4));
+  const estimateMetric = (metricValue, unit, decimals) => {
+    const currentValue = parseMetricNumber(metricValue);
+    if (currentValue === null) return { current: metricValue || 'Not available', estimated: 'Not available', improvementPercent: 0 };
+    const estimatedValue = currentValue * (1 - improvementPercent / 100);
+    return {
+      current: `${currentValue.toFixed(decimals)} ${unit}`.trim(),
+      estimated: `${estimatedValue.toFixed(decimals)} ${unit}`.trim(),
+      improvementPercent: Math.round(improvementPercent),
+    };
+  };
+  const estimatedScores = {
+    performance: estimatedPerformance,
+    accessibility: Math.min(98, Number(scan.scores?.accessibility || 0) + accessibilityGain),
+    bestPractices: Math.min(98, Number(scan.scores?.bestPractices || 0) + Math.min(4, mediumImpactCount)),
+    seo: Math.min(98, Number(scan.scores?.seo || 0) + seoGain),
+  };
+  return {
+    isEstimate: true,
+    currentScores: scan.scores,
+    estimatedScores,
+    scoreGains: {
+      performance: estimatedScores.performance - currentPerformance,
+      accessibility: estimatedScores.accessibility - Number(scan.scores?.accessibility || 0),
+      bestPractices: estimatedScores.bestPractices - Number(scan.scores?.bestPractices || 0),
+      seo: estimatedScores.seo - Number(scan.scores?.seo || 0),
+    },
+    metrics: {
+      lcp: estimateMetric(scan.metrics?.lcp, 's', 1),
+      cls: estimateMetric(scan.metrics?.cls, '', 2),
+      inp: estimateMetric(scan.metrics?.inp, 'ms', 0),
+      tbt: estimateMetric(scan.metrics?.tbt, 'ms', 0),
+      speedIndex: estimateMetric(scan.metrics?.speedIndex, 's', 1),
+    },
+    benefits: [
+      `Performance score may improve by about ${performanceGain} points, from ${currentPerformance} to ${estimatedPerformance}.`,
+      `Main content may load about ${Math.round(improvementPercent)}% faster after image, cache, JavaScript and render-blocking fixes.`,
+      seoGain > 0
+        ? `SEO score may improve by about ${seoGain} points after metadata and image alt-text fixes.`
+        : 'SEO checks are already strong, so optimization mainly protects the current SEO score while improving speed.',
+      'Faster pages usually give visitors a smoother experience and can reduce waiting time on mobile.',
+    ],
+    disclaimer: 'Estimated benefit based on this audit. Actual result depends on hosting, theme, plugins and the fixes applied; rescan after optimization to measure the real improvement.',
+  };
+}
+
 function chooseAutomaticActions(scan) {
   const opportunityText = (scan.opportunities || [])
     .map((opportunity) => `${opportunity.id} ${opportunity.title}`.toLowerCase())
@@ -235,5 +306,5 @@ function chooseAutomaticActions(scan) {
 
 module.exports = {
   parsePageSpeedResponse, createDemoScan, runPageSpeedScan, inspectSeo, detectWordPress,
-  buildRuleRecommendations, buildAiRecommendations, chooseAutomaticActions,
+  buildRuleRecommendations, buildAiRecommendations, chooseAutomaticActions, estimateOptimizationImpact,
 };

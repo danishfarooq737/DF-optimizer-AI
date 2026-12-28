@@ -53,3 +53,17 @@ test('unit: WordPress detection accepts WordPress signals and rejects plain HTML
   assert.equal(optimizer.detectWordPress('<link href="/wp-content/themes/demo/style.css">'), true);
   assert.equal(optimizer.detectWordPress('<html><body>Plain website</body></html>'), false);
 });
+
+
+test('unit: optimization estimate shows score and speed benefit from audit', () => {
+  const estimate = optimizer.estimateOptimizationImpact({
+    scores: { performance: 62, accessibility: 90, bestPractices: 92, seo: 84 },
+    metrics: { lcp: '4.0 s', cls: '0.20', inp: '300 ms', tbt: '500 ms', speedIndex: '5.0 s' },
+    opportunities: [{ impact: 'High' }, { impact: 'Medium' }],
+    seo: { titlePresent: true, metaDescriptionPresent: false, imagesMissingAlt: 3 },
+  });
+  assert.ok(estimate.estimatedScores.performance > 62);
+  assert.ok(estimate.scoreGains.performance > 0);
+  assert.match(estimate.metrics.lcp.estimated, /s/);
+  assert.ok(estimate.benefits.length >= 3);
+});

@@ -7,7 +7,7 @@ import {
   Wrench, X, Zap,
 } from 'lucide-react';
 import { api } from './lib/api';
-import { HistoryChart, LoadingSkeleton, ScoreCard, ScoreGauge } from './components/Visuals';
+import { AuditImpactChart, HistoryChart, LoadingSkeleton, ScoreCard, ScoreGauge } from './components/Visuals';
 
 const optimizationActions = [
   { id: 'image-webp', label: 'Compress images to WebP', description: 'Reduce image weight while keeping visual quality.', icon: Image },
@@ -351,6 +351,7 @@ export default function App() {
                 <ScoreCard title="Best Practices" score={latestScan.scores.bestPractices} icon={BadgeCheck} delay={0.12} />
                 <ScoreCard title="SEO" score={latestScan.scores.seo} icon={SearchCheck} delay={0.18} />
               </div>
+              <AuditImpactChart scan={latestScan} />
               <div className="report-grid">
                 <motion.article className="panel" initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}>
                   <div className="panel-heading"><h3>Core Web Vitals</h3><span>{latestScan.strategy}</span></div>
