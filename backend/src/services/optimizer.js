@@ -234,7 +234,7 @@ function estimateOptimizationImpact(scan) {
     Math.max(0, 96 - currentPerformance),
     Math.max(4, highImpactCount * 7 + mediumImpactCount * 4),
   );
-  const estimatedPerformance = Math.min(96, currentPerformance + performanceGain);
+  const estimatedPerformance = Math.max(currentPerformance, Math.min(96, currentPerformance + performanceGain));
   const seoGain = Math.min(
     Math.max(0, 98 - Number(scan.scores?.seo || 0)),
     (scan.seo?.metaDescriptionPresent ? 0 : 4)
@@ -245,7 +245,7 @@ function estimateOptimizationImpact(scan) {
     Math.max(0, 98 - Number(scan.scores?.accessibility || 0)),
     Math.min(6, Number(scan.seo?.imagesMissingAlt || 0)),
   );
-  const improvementPercent = Math.min(45, Math.max(10, performanceGain * 1.4));
+  const improvementPercent = performanceGain > 0 ? Math.min(45, Math.max(10, performanceGain * 1.4)) : 0;
   const estimateMetric = (metricValue, unit, decimals) => {
     const currentValue = parseMetricNumber(metricValue);
     if (currentValue === null) return { current: metricValue || 'Not available', estimated: 'Not available', improvementPercent: 0 };
@@ -253,14 +253,14 @@ function estimateOptimizationImpact(scan) {
     return {
       current: `${currentValue.toFixed(decimals)} ${unit}`.trim(),
       estimated: `${estimatedValue.toFixed(decimals)} ${unit}`.trim(),
-      improvementPercent: Math.round(improvementPercent),
+      improvementPercent: currentValue > 0 ? Math.round(improvementPercent) : 0,
     };
   };
   const estimatedScores = {
     performance: estimatedPerformance,
-    accessibility: Math.min(98, Number(scan.scores?.accessibility || 0) + accessibilityGain),
-    bestPractices: Math.min(98, Number(scan.scores?.bestPractices || 0) + Math.min(4, mediumImpactCount)),
-    seo: Math.min(98, Number(scan.scores?.seo || 0) + seoGain),
+    accessibility: Math.max(Number(scan.scores?.accessibility || 0), Math.min(98, Number(scan.scores?.accessibility || 0) + accessibilityGain)),
+    bestPractices: Math.max(Number(scan.scores?.bestPractices || 0), Math.min(98, Number(scan.scores?.bestPractices || 0) + Math.min(4, mediumImpactCount))),
+    seo: Math.max(Number(scan.scores?.seo || 0), Math.min(98, Number(scan.scores?.seo || 0) + seoGain)),
   };
   return {
     isEstimate: true,

@@ -105,10 +105,11 @@ export default function App() {
   const [selectedActions, setSelectedActions] = useState([]);
   const [siteForm, setSiteForm] = useState({ name: '', url: '' });
   const [busyAction, setBusyAction] = useState('');
+  const [currentScan, setCurrentScan] = useState(undefined);
   const [notice, setNotice] = useState(null);
   const submissionKeys = useRef({});
 
-  const latestScan = dashboardData.scans[0] || null;
+  const latestScan = currentScan === undefined ? (dashboardData.scans[0] || null) : currentScan;
   const isWordPressScan = Boolean(latestScan?.isWordPress);
   const optimizationAllowed = Boolean(latestScan?.optimizationAllowed || isWordPressScan);
   const previousScan = dashboardData.scans[1] || null;
@@ -163,6 +164,8 @@ export default function App() {
     event.preventDefault();
     if (!requireUser() || busyAction) return;
     setBusyAction('scan');
+    setCurrentScan(null);
+    setSelectedActions([]);
     submissionKeys.current.scan = submissionKeys.current.scan || createSubmissionKey('scan');
     try {
       const response = await api.scan(
@@ -170,6 +173,7 @@ export default function App() {
         submissionKeys.current.scan,
       );
       submissionKeys.current.scan = '';
+      setCurrentScan(response.scan);
       setSelectedActions(response.scan.isWordPress ? (response.automaticActions || []) : []);
       await loadDashboard();
       if (!response.scan.isWordPress) {
