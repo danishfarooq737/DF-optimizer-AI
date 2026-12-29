@@ -38,6 +38,14 @@ function AuthPanel({ onAuthenticated, onClose }) {
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
 
+    function switchAuthMode(modeName) {
+    setAuthMode(modeName);
+    setErrorMessage('');
+    setFormData(modeName === 'login'
+      ? { name: '', email: 'demo@dfoptimize.local', password: 'Demo@12345' }
+      : { name: '', email: '', password: '' });
+  }
+
   async function handleSubmit(event) {
     event.preventDefault();
     if (submitting) return;
@@ -61,10 +69,9 @@ function AuthPanel({ onAuthenticated, onClose }) {
         <button className="icon-button modal-close" type="button" onClick={onClose} aria-label="Close sign in"><X size={20} /></button>
         <span className="brand-mark"><Zap size={22} /></span>
         <h2>{authMode === 'login' ? 'Welcome back' : 'Create your workspace'}</h2>
-        <p>Demo account is pre-filled for manager review. Change the demo password before production use.</p>
         <div className="segmented-control" role="tablist" aria-label="Authentication mode">
           {['login', 'register'].map((modeName) => (
-            <button key={modeName} type="button" className={authMode === modeName ? 'active' : ''} onClick={() => setAuthMode(modeName)}>
+            <button key={modeName} type="button" className={authMode === modeName ? 'active' : ''} onClick={() => switchAuthMode(modeName)}>
               {modeName === 'login' ? 'Sign in' : 'Register'}
             </button>
           ))}
