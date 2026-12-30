@@ -1,4 +1,4 @@
-const apiBaseUrl = (import.meta.env.VITE_API_URL || 'http://localhost:5000/api/v1').replace(/\/$/, '');
+const deployedFrontendHostnames = ['dfoptimize.vercel.app', 'frontend-pbyk.vercel.app']; const apiBaseUrl = deployedFrontendHostnames.includes(window.location.hostname) ? '/api/v1' : (import.meta.env.VITE_API_URL || 'http://localhost:5000/api/v1').replace(/\/$/, '');
 let csrfToken = '';
 
 export function setCsrfToken(tokenValue) {
