@@ -34,7 +34,7 @@ const scanSchema = new mongoose.Schema({
   platform: { type: String, default: 'Non-WordPress' },
   optimizationAllowed: { type: Boolean, default: false },
   recommendationProvider: { type: String, default: '' },
-  estimatedOptimization: { type: mongoose.Schema.Types.Mixed, default: {} },
+  estimatedOptimization: { type: mongoose.Schema.Types.Mixed, default: {} }, urduReport: { type: mongoose.Schema.Types.Mixed, default: {} },
   recommendations: { type: [mongoose.Schema.Types.Mixed], default: [] },
 }, { timestamps: true });
 
