@@ -7,7 +7,7 @@ import {
   Wrench, X, Zap,
 } from 'lucide-react';
 import { api } from './lib/api';
-import { AuditImpactChart, HistoryChart, LoadingSkeleton, ScoreCard, ScoreGauge } from './components/Visuals';
+import { AuditImpactChart, CompetitorComparisonPanel, HistoryChart, ProofReportPanel, UrduReportPanel, LoadingSkeleton, ScoreCard, ScoreGauge } from './components/Visuals';
 
 const optimizationActions = [
   { id: 'image-webp', label: 'Compress images to WebP', description: 'Reduce image weight while keeping visual quality.', icon: Image },
@@ -104,7 +104,7 @@ export default function App() {
   const [selectedSiteId, setSelectedSiteId] = useState('');
   const [selectedActions, setSelectedActions] = useState([]);
   const [siteForm, setSiteForm] = useState({ name: '', url: '' });
-  const [busyAction, setBusyAction] = useState('');
+  const [busyAction, setBusyAction] = useState(''); const [competitorUrl, setCompetitorUrl] = useState(''); const [comparison, setComparison] = useState(null);
   const [currentScan, setCurrentScan] = useState(undefined);
   const [notice, setNotice] = useState(null);
   const submissionKeys = useRef({});
@@ -112,7 +112,7 @@ export default function App() {
   const latestScan = currentScan === undefined ? (dashboardData.scans[0] || null) : currentScan;
   const isWordPressScan = Boolean(latestScan?.isWordPress);
   const optimizationAllowed = Boolean(latestScan?.optimizationAllowed || isWordPressScan);
-  const previousScan = dashboardData.scans[1] || null;
+  const previousScan = latestScan ? (dashboardData.scans.find((scan) => scan.id !== latestScan.id && scan.url === latestScan.url) || null) : null;
   const selectedSite = useMemo(
     () => dashboardData.sites.find((site) => site.id === selectedSiteId) || dashboardData.sites[0] || null,
     [dashboardData.sites, selectedSiteId],
@@ -160,7 +160,7 @@ export default function App() {
     return false;
   }
 
-  async function handleScan(event) {
+  async function handleCompare(event) { event.preventDefault(); if (!requireUser() || busyAction || !latestScan || !competitorUrl.trim()) return; setBusyAction('compare'); try { const response = await api.compare({ url: latestScan.url, competitorUrl: competitorUrl.trim(), strategy }); setComparison(response.comparison); showNotice('success', 'Competitor comparison is ready.'); } catch (error) { showNotice('error', error.message); } finally { setBusyAction(''); } } async function handleScan(event) {
     event.preventDefault();
     if (!requireUser() || busyAction) return;
     setBusyAction('scan');
@@ -362,7 +362,7 @@ export default function App() {
                 <ScoreCard title="Best Practices" score={latestScan.scores.bestPractices} icon={BadgeCheck} delay={0.12} />
                 <ScoreCard title="SEO" score={latestScan.scores.seo} icon={SearchCheck} delay={0.18} />
               </div>
-              <AuditImpactChart scan={latestScan} />
+              <AuditImpactChart scan={latestScan} /> <div className="report-grid"><UrduReportPanel report={latestScan.urduReport} /><ProofReportPanel scan={latestScan} previousScan={previousScan} /></div> <form className="competitor-form" onSubmit={handleCompare}><label>Competitor URL<input type="url" required value={competitorUrl} onChange={(event) => setCompetitorUrl(event.target.value)} placeholder="https://competitor.example" /></label><button className="secondary-button" type="submit" disabled={busyAction === 'compare'}>{busyAction === 'compare' ? 'Comparing...' : 'Compare Competitor'}</button></form> <CompetitorComparisonPanel comparison={comparison} />
               <div className="report-grid">
                 <motion.article className="panel" initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}>
                   <div className="panel-heading"><h3>Core Web Vitals</h3><span>{latestScan.strategy}</span></div>

@@ -38,7 +38,7 @@ const scanSchema = z.object({
   strategy: z.enum(['mobile', 'desktop']).default('mobile'),
   siteId: z.string().trim().max(80).optional(),
 }).strict();
-const optimizeSchema = z.object({
+const compareSchema = z.object({ url: z.string().trim().url().max(2048), competitorUrl: z.string().trim().url().max(2048), strategy: z.enum(['mobile', 'desktop']).default('mobile') }).strict(); const optimizeSchema = z.object({
   siteId: z.string().trim().max(80).optional(),
   scanId: z.string().trim().max(80).optional(),
   actions: z.array(z.enum([
@@ -65,7 +65,7 @@ function withPlatformDetails(scanResult, seoResult) {
     isWordPress,
     platform: isWordPress ? 'WordPress' : 'Non-WordPress',
     optimizationAllowed: isWordPress,
-    estimatedOptimization: optimizer.estimateOptimizationImpact({ ...scanResult, seo: seoResult, isWordPress }),
+    estimatedOptimization: optimizer.estimateOptimizationImpact({ ...scanResult, seo: seoResult, isWordPress }), urduReport: optimizer.buildUrduReport({ ...scanResult, seo: seoResult, isWordPress }),
     optimizationMessage: isWordPress
       ? 'WordPress detected. Review the mistakes, then click Optimize Now.'
       : NON_WORDPRESS_MESSAGE,
@@ -171,7 +171,7 @@ router.post('/scans', requireAuthentication, requireCsrfToken, scanLimiter, requ
   } catch (error) { next(error); }
 });
 
-router.post('/auto-optimize', requireAuthentication, requireCsrfToken, scanLimiter, requireIdempotency, async (request, response, next) => {
+router.post('/compare', requireAuthentication, requireCsrfToken, scanLimiter, async (request, response, next) => { try { const compareData = parseBody(compareSchema, request.body); const validatedUrl = await validatePublicUrl(compareData.url); const validatedCompetitorUrl = await validatePublicUrl(compareData.competitorUrl); const [primaryResult, primarySeo, competitorResult, competitorSeo] = await Promise.all([optimizer.runPageSpeedScan(validatedUrl, compareData.strategy), optimizer.inspectSeo(validatedUrl), optimizer.runPageSpeedScan(validatedCompetitorUrl, compareData.strategy), optimizer.inspectSeo(validatedCompetitorUrl)]); const comparison = optimizer.compareScans(withPlatformDetails(primaryResult, primarySeo), withPlatformDetails(competitorResult, competitorSeo)); response.json({ success: true, comparison }); } catch (error) { next(error); } }); router.post('/auto-optimize', requireAuthentication, requireCsrfToken, scanLimiter, requireIdempotency, async (request, response, next) => {
   try {
     const autoData = parseBody(scanSchema, request.body);
     const validatedUrl = await validatePublicUrl(autoData.url);

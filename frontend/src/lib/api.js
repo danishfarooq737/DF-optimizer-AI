@@ -69,7 +69,7 @@ export const api = {
   scan: (scanData, idempotencyKey) => apiRequest('/scans', {
     method: 'POST', body: scanData, idempotent: true, idempotencyKey, timeout: 120000,
   }),
-  autoOptimize: (autoData, idempotencyKey) => apiRequest('/auto-optimize', {
+  compare: (compareData) => apiRequest('/compare', { method: 'POST', body: compareData, timeout: 120000 }), autoOptimize: (autoData, idempotencyKey) => apiRequest('/auto-optimize', {
     method: 'POST', body: autoData, idempotent: true, idempotencyKey, timeout: 120000,
   }),
   optimize: (optimizationData, idempotencyKey) => apiRequest('/optimize', {
