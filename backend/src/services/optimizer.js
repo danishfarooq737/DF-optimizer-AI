@@ -306,5 +306,19 @@ function chooseAutomaticActions(scan) {
 
 function buildUrduReport(scan = {}) { const performance = scan.scores?.performance ?? 0; const lines = [performance >= 90 ? 'Aap ki website ki raftaar bohat achi hai (Performance ' + performance + '/100).' : performance >= 70 ? 'Aap ki website ki raftaar darmiyani hai (Performance ' + performance + '/100); mazeed behtari mumkin hai.' : 'Aap ki website ki raftaar kam hai (Performance ' + performance + '/100); optimization zaroori hai.', 'SEO score ' + (scan.scores?.seo ?? 0) + '/100 hai.', scan.isWordPress ? 'Yeh WordPress website hai, is liye DF Optimize ke WordPress fixes istemal ho sakte hain.' : 'Yeh WordPress website nahi lagti, is liye aam speed aur SEO fixes tajweez kiye jate hain.']; if ((scan.seo?.imagesMissingAlt || 0) > 0) lines.push(scan.seo.imagesMissingAlt + ' tasaveer mein alt text missing hai.'); if (scan.seo && !scan.seo.metaDescriptionPresent) lines.push('Meta description missing hai, isay lazmi add karein.'); return { title: 'Urdu AI Report', lines }; } function compareScans(primary = {}, competitor = {}) { const categories = ['performance', 'accessibility', 'bestPractices', 'seo']; const differences = {}; let primaryWins = 0; let competitorWins = 0; for (const category of categories) { const difference = (primary.scores?.[category] ?? 0) - (competitor.scores?.[category] ?? 0); differences[category] = difference; if (difference > 0) primaryWins += 1; else if (difference < 0) competitorWins += 1; } const winner = primaryWins > competitorWins ? 'primary' : competitorWins > primaryWins ? 'competitor' : 'tie'; const summary = winner === 'tie' ? 'Both websites are evenly matched across the compared categories.' : winner === 'primary' ? 'Your website wins more categories than the competitor.' : 'The competitor wins more categories than your website.'; return { primary: { url: primary.url, scores: primary.scores, isWordPress: Boolean(primary.isWordPress) }, competitor: { url: competitor.url, scores: competitor.scores, isWordPress: Boolean(competitor.isWordPress) }, differences, winner, summary }; } module.exports = {
   parsePageSpeedResponse, createDemoScan, runPageSpeedScan, inspectSeo, detectWordPress,
-  buildRuleRecommendations, buildAiRecommendations, chooseAutomaticActions, estimateOptimizationImpact, buildUrduReport, compareScans,
+  buildRuleRecommendations, buildAiRecommendations, chooseAutomaticActions, estimateOptimizationImpact, buildUrduReport, buildFixPriority, buildImageWeight, compareScans,
 };
+function buildFixPriority(scan = {}) {
+  const impactPoints = { High: 40, Medium: 25, Low: 10 };
+  const fixes = (Array.isArray(scan?.opportunities) ? scan.opportunities : []).map((opportunity, index) => {
+    const savingsSeconds = Number.parseFloat(String(opportunity?.savings || '').match(/[0-9]+([.][0-9]+)?/)?.[0] || 0) || 0;
+    const priorityScore = Math.min(100, Math.round((impactPoints[opportunity?.impact] || 10) + savingsSeconds * 20 + Math.max(0, 15 - index * 3)));
+    return { title: opportunity?.title || 'Optimization fix', impact: opportunity?.impact || 'Low', savings: opportunity?.savings || '', savingsSeconds, priorityScore, label: priorityScore >= 70 ? 'Fix first' : priorityScore >= 45 ? 'Fix next' : 'Later' };
+  }).sort((a, b) => b.priorityScore - a.priorityScore);
+  return { title: 'AI Fix Priority Score', fixes };
+}
+function buildImageWeight(scan = {}) {
+  const items = (Array.isArray(scan?.opportunities) ? scan.opportunities : []).filter((opportunity) => /image|webp|avif|responsive/i.test(String(opportunity?.id || '') + ' ' + String(opportunity?.title || ''))).map((opportunity) => ({ title: opportunity?.title || 'Image optimization', savings: opportunity?.savings || '', impact: opportunity?.impact || 'Low', advice: 'Compress and resize this image, then serve it as WebP (or AVIF) at the displayed size.' }));
+  return { title: 'Image Weight Finder', items, summary: items.length ? items.length + ' image issue' + (items.length === 1 ? '' : 's') + ' found. Compress, resize and convert heavy images to WebP.' : 'No image weight issue found in this scan.' };
+}
+

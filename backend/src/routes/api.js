@@ -65,7 +65,7 @@ function withPlatformDetails(scanResult, seoResult) {
     isWordPress,
     platform: isWordPress ? 'WordPress' : 'Non-WordPress',
     optimizationAllowed: isWordPress,
-    estimatedOptimization: optimizer.estimateOptimizationImpact({ ...scanResult, seo: seoResult, isWordPress }), urduReport: optimizer.buildUrduReport({ ...scanResult, seo: seoResult, isWordPress }),
+    estimatedOptimization: optimizer.estimateOptimizationImpact({ ...scanResult, seo: seoResult, isWordPress }), urduReport: optimizer.buildUrduReport({ ...scanResult, seo: seoResult, isWordPress }), fixPriority: optimizer.buildFixPriority(scanResult), imageWeight: optimizer.buildImageWeight(scanResult),
     optimizationMessage: isWordPress
       ? 'WordPress detected. Review the mistakes, then click Optimize Now.'
       : NON_WORDPRESS_MESSAGE,

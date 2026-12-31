@@ -39,6 +39,20 @@ test('unit: private addresses are identified for SSRF protection', async () => {
   await assert.rejects(() => security.validatePublicUrl('http://localhost:5000'), /Local and internal/);
 });
 
+test('unit: AI fix priority ranks fixes and image weight finds image issues', () => {
+  const scan = { opportunities: [{ id: 'modern-image-formats', title: 'Serve images in next-gen formats', savings: '1.2 s', impact: 'High' }, { id: 'unused-css-rules', title: 'Reduce unused CSS', savings: '0.2 s', impact: 'Low' }] };
+  const priority = optimizer.buildFixPriority(scan);
+  assert.equal(priority.title, 'AI Fix Priority Score');
+  assert.equal(priority.fixes[0].label, 'Fix first');
+  assert.ok(priority.fixes[0].priorityScore >= 70 && priority.fixes[0].priorityScore <= 100);
+  assert.ok(priority.fixes[0].priorityScore > priority.fixes[1].priorityScore);
+  const imageWeight = optimizer.buildImageWeight(scan);
+  assert.equal(imageWeight.items.length, 1);
+  assert.match(imageWeight.items[0].advice, /WebP/);
+  assert.match(imageWeight.summary, /1 image issue/);
+  assert.match(optimizer.buildImageWeight({ opportunities: [] }).summary, /No image weight issue/);
+});
+
 test('unit: Urdu report and competitor comparison are built', () => { const report = optimizer.buildUrduReport({ scores: { performance: 95, seo: 88 }, isWordPress: true, seo: { imagesMissingAlt: 2, metaDescriptionPresent: false } }); assert.equal(report.title, 'Urdu AI Report'); assert.ok(report.lines.some((line) => line.includes('bohat achi'))); assert.ok(report.lines.some((line) => line.includes('SEO score 88'))); assert.ok(report.lines.some((line) => line.includes('WordPress'))); assert.ok(report.lines.some((line) => line.includes('alt text'))); assert.ok(report.lines.some((line) => line.includes('Meta description'))); const comparison = optimizer.compareScans({ url: 'https://example.com/', isWordPress: true, scores: { performance: 90, accessibility: 80, bestPractices: 85, seo: 95 } }, { url: 'https://competitor.example/', isWordPress: false, scores: { performance: 70, accessibility: 85, bestPractices: 80, seo: 75 } }); assert.equal(comparison.winner, 'primary'); assert.equal(comparison.differences.performance, 20); assert.equal(comparison.differences.accessibility, -5); assert.equal(comparison.primary.isWordPress, true); assert.equal(comparison.competitor.isWordPress, false); assert.ok(comparison.summary.length > 0); }); test('unit: recommendations are prioritized from scan opportunities', () => {
   const recommendations = optimizer.buildRuleRecommendations({
     opportunities: [{ title: 'Reduce unused JavaScript', impact: 'High' }],
