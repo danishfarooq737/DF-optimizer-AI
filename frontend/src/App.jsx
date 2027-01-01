@@ -112,7 +112,7 @@ export default function App() {
   const latestScan = currentScan === undefined ? (dashboardData.scans[0] || null) : currentScan;
   const isWordPressScan = Boolean(latestScan?.isWordPress);
   const optimizationAllowed = Boolean(latestScan?.optimizationAllowed || isWordPressScan);
-  const previousScan = latestScan ? (dashboardData.scans.find((scan) => scan.id !== latestScan.id && scan.url === latestScan.url) || null) : null;
+  const previousScan = dashboardData.scans.find((scan) => latestScan && scan.id !== latestScan.id && scan.url === latestScan.url && scan.strategy === latestScan.strategy) || null;
   const selectedSite = useMemo(
     () => dashboardData.sites.find((site) => site.id === selectedSiteId) || dashboardData.sites[0] || null,
     [dashboardData.sites, selectedSiteId],
@@ -298,7 +298,7 @@ export default function App() {
             <motion.form id="scanner" className="scan-panel" onSubmit={handleScan} initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.28, duration: 0.55 }}>
               <label htmlFor="scan-url">Paste your website link here</label>
               <div className="scan-row">
-                <div className="url-input"><Globe2 size={19} /><input id="scan-url" type="url" required value={scanUrl} onChange={(event) => setScanUrl(event.target.value)} placeholder="Paste website link: https://your-website.com" /></div>
+                <div className="url-input"><Globe2 size={19} /><input id="scan-url" type="url" required value={scanUrl} onChange={(event) => { setScanUrl(event.target.value); setCurrentScan(null); setSelectedActions([]); setComparison(null); }} placeholder="Paste website link: https://your-website.com" /></div>
                 <div className="strategy-switch" aria-label="Scan strategy">
                   <button type="button" className={strategy === 'mobile' ? 'active' : ''} onClick={() => setStrategy('mobile')}><Smartphone size={16} />Mobile</button>
                   <button type="button" className={strategy === 'desktop' ? 'active' : ''} onClick={() => setStrategy('desktop')}><MonitorSmartphone size={16} />Desktop</button>
